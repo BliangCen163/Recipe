@@ -39,6 +39,15 @@
 
 			<text class="custom-input__label">没有找到？自己补充或者拍一张</text>
 
+			<view
+				class="photo-btn"
+				:class="{ 'photo-btn--busy': recognizing }"
+				@click="startVisionRecognize"
+			>
+				<text class="photo-btn__icon">📷</text>
+				<text class="photo-btn__text">{{ recognizing ? '正在看图里的食材…' : '拍照识别' }}</text>
+			</view>
+
 			<view class="custom-input__row">
 				<input
 					class="custom-input__field"
@@ -68,6 +77,46 @@
 					<text class="tag__close">×</text>
 				</view>
 			</TransitionGroup>
+
+			<view v-if="visionResult.length" class="vision-panel">
+				<view class="section-head">
+					<text class="section-head__title">识别到这些食材</text>
+					<text class="section-head__meta">点条目可移除，结果可自行修正</text>
+				</view>
+				<view class="vision-panel__tags">
+					<view
+						v-for="item in visionResult"
+						:key="`vision-${item.name}`"
+						class="tag tag--custom"
+						@click="removeVisionIngredient(item.name)"
+					>
+						<text class="tag__text">{{ item.amount ? `${item.name} × ${item.amount}` : item.name }}</text>
+						<text class="tag__close">×</text>
+					</view>
+				</view>
+				<view class="vision-panel__actions">
+					<view class="vision-panel__btn vision-panel__btn--primary" @click="applyVisionResult">
+						<text class="vision-panel__btn-text">全部加入</text>
+					</view>
+					<view class="vision-panel__btn" @click="jumpWithVisionResult">
+						<text class="vision-panel__btn-text">直接用这些食材生成菜谱</text>
+					</view>
+				</view>
+			</view>
+
+			<view v-if="visionError" class="vision-state">
+				<text class="vision-state__text">{{ visionError }}</text>
+				<view class="vision-state__actions">
+					<view class="vision-state__btn" @click="startVisionRecognize">
+						<text class="vision-state__btn-text">重试</text>
+					</view>
+				</view>
+				<text class="vision-state__hint">也可以手动选择上面的常见食材或自己输入</text>
+			</view>
+
+			<view v-if="visionEmpty" class="vision-state">
+				<text class="vision-state__text">没认出食材，换个角度再拍或手动选</text>
+			</view>
 		</view>
 
 			<view v-if="allIngredients.length" class="panel">
@@ -107,6 +156,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { recognizeIngredientsFromPhoto, mergeVisionIngredients } from '@/utils/ingredient-vision'
 
 const POLL_INTERVAL = 2000
 
@@ -120,6 +170,10 @@ const ingredientGroups = ref([
 const selectedIngredients = ref([])
 const customInput = ref('')
 const customIngredients = ref([])
+const recognizing = ref(false)
+const visionResult = ref([])
+const visionError = ref('')
+const visionEmpty = ref(false)
 
 const allIngredients = computed(() => [...selectedIngredients.value, ...customIngredients.value])
 const hasSelected = computed(() => allIngredients.value.length > 0)
@@ -182,6 +236,58 @@ const toggleSelectedIngredient = (item) => {
 	}
 
 	selectedIngredients.value.push(item)
+}
+
+const startVisionRecognize = async () => {
+	if (recognizing.value) {
+		return
+	}
+	recognizing.value = true
+	visionError.value = ''
+	visionEmpty.value = false
+	visionResult.value = []
+
+	const res = await recognizeIngredientsFromPhoto()
+	recognizing.value = false
+
+	if (res && res.success) {
+		if (res.ingredients && res.ingredients.length) {
+			visionResult.value = res.ingredients
+		} else {
+			visionEmpty.value = true
+		}
+		return
+	}
+
+	// 用户主动取消选图不算失败，不弹错误
+	if (res && res.errorMessage === '已取消') {
+		return
+	}
+
+	visionError.value = (res && res.errorMessage) || '识别失败，请重试'
+}
+
+const removeVisionIngredient = (name) => {
+	visionResult.value = visionResult.value.filter((item) => item.name !== name)
+}
+
+const applyVisionResult = () => {
+	if (!visionResult.value.length) {
+		return
+	}
+	customIngredients.value = mergeVisionIngredients(customIngredients.value, visionResult.value)
+	visionResult.value = []
+}
+
+const jumpWithVisionResult = () => {
+	const names = visionResult.value.map((item) => item.name).filter(Boolean)
+	if (!names.length) {
+		return
+	}
+	const ingredients = dedupeIngredients(names)
+	uni.navigateTo({
+		url: `/pages/recipe-detail/index?ingredients=${encodeURIComponent(JSON.stringify(ingredients))}`
+	})
 }
 
 const startMatch = () => {
@@ -391,6 +497,118 @@ const startMatch = () => {
 		flex-wrap: wrap;
 		gap: 16rpx;
 		margin-top: 22rpx;
+	}
+}
+
+.photo-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12rpx;
+	margin-top: 18rpx;
+	padding: 22rpx 28rpx;
+	border-radius: 28rpx;
+	background: linear-gradient(135deg, $primary-color 0%, #ff8a65 100%);
+	box-shadow: 0 12rpx 24rpx rgba(250, 102, 80, 0.22);
+
+	&--busy {
+		opacity: 0.6;
+		pointer-events: none;
+	}
+
+	&__icon {
+		font-size: 30rpx;
+	}
+
+	&__text {
+		font-size: 28rpx;
+		font-weight: 700;
+		color: #ffffff;
+	}
+}
+
+.vision-panel {
+	margin-top: 26rpx;
+	padding: 24rpx;
+	border-radius: 24rpx;
+	background: rgba(255, 255, 255, 0.86);
+	border: 2rpx dashed rgba(250, 102, 80, 0.28);
+
+	&__tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 16rpx;
+	}
+
+	&__actions {
+		display: flex;
+		flex-direction: column;
+		gap: 16rpx;
+		margin-top: 24rpx;
+	}
+
+	&__btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 20rpx 28rpx;
+		border-radius: 999rpx;
+		background: #ffffff;
+		border: 2rpx solid rgba(31, 35, 41, 0.12);
+
+		&--primary {
+			background: #1f2329;
+			border-color: transparent;
+			box-shadow: 0 12rpx 24rpx rgba(31, 35, 41, 0.14);
+
+			.vision-panel__btn-text {
+				color: #ffffff;
+			}
+		}
+	}
+
+	&__btn-text {
+		font-size: 26rpx;
+		font-weight: 700;
+		color: #1f2329;
+	}
+}
+
+.vision-state {
+	margin-top: 26rpx;
+	padding: 24rpx;
+	border-radius: 24rpx;
+	background: rgba(255, 244, 240, 0.9);
+
+	&__text {
+		display: block;
+		font-size: 26rpx;
+		line-height: 1.7;
+		color: #565d67;
+	}
+
+	&__actions {
+		margin-top: 18rpx;
+	}
+
+	&__btn {
+		display: inline-flex;
+		padding: 14rpx 32rpx;
+		border-radius: 999rpx;
+		background: #1f2329;
+
+		&-text {
+			font-size: 24rpx;
+			font-weight: 700;
+			color: #ffffff;
+		}
+	}
+
+	&__hint {
+		display: block;
+		margin-top: 16rpx;
+		font-size: 22rpx;
+		color: #99a0aa;
 	}
 }
 
