@@ -1,11 +1,10 @@
-// 前端拍照识别工具（CommonJS，便于 node:test 直测；wx/uni 为小程序运行时全局，仅在函数体内使用）
-// 页面经 Vite 互操作导入：import { recognizeIngredientsFromPhoto, mergeVisionIngredients } from '@/utils/ingredient-vision'
-
-function buildPhotoCloudPath(openid, ts) {
+// 前端拍照识别工具（ESM，与项目 utils 其他文件一致；HBuilderX/Vite 不识别源码里的 CommonJS 具名导出）
+// wx/uni 为小程序运行时全局，仅在函数体内使用；纯函数可被 node:test 直测
+export function buildPhotoCloudPath(openid, ts) {
 	return `ingredients-photos/${openid || 'anon'}-${ts}.jpg`
 }
 
-function mergeVisionIngredients(customList, visionList) {
+export function mergeVisionIngredients(customList, visionList) {
 	const result = []
 	const seen = new Set()
 
@@ -26,7 +25,7 @@ function mergeVisionIngredients(customList, visionList) {
 	return result
 }
 
-function recognizeIngredientsFromPhoto() {
+export function recognizeIngredientsFromPhoto() {
 	return new Promise((resolve) => {
 		uni.chooseMedia({
 			count: 1,
@@ -94,10 +93,4 @@ function recognizeIngredientsFromPhoto() {
 			}
 		})
 	})
-}
-
-module.exports = {
-	buildPhotoCloudPath,
-	mergeVisionIngredients,
-	recognizeIngredientsFromPhoto
 }
