@@ -113,12 +113,13 @@
   - `CLOUDBASE_API_KEY`、`CLOUDBASE_ENV_ID`（或 `TCB_ENV`）：复用现有。
   - `CLOUDBASE_VISION_PROVIDER`（默认 `hunyuan`）、`CLOUDBASE_VISION_MODEL`（默认 `hunyuan-t1-vision-20250916`）：视觉模型路由与模型名。
   - `CLOUDBASE_VISION_API_URL`（可选）：默认拼网关 URL，`/v1/ai/{provider}/v1/chat/completions`。
-- **超时**：控制台把本函数超时从 3s 调到 20s（必须步骤，写进部署清单）。
+- **超时**：控制台把本函数超时从默认 3s 调到 20s（部署清单步骤）。**依赖检查（Phase 2 部署时必做）**：若当前环境套餐不允许调整超时/内存（CloudBase 免费个人版不支持此类调整），或真机实测识别端到端时长 >12s，则**切换为异步兜底方案**——识别请求写入 `ai_tasks`（扩展新 type，复用现有集合），由既有 `ai-worker` 增加视觉分支处理后回写结果，前端复用 `waitForAiTask` 轮询（交互文案改为「已提交，正在识别…」）。同步方案只有在检查通过时才是最终形态。
 - 返回：`{ success:true, data:{ ingredients:[{name, amount}] } }` 或 `{ success:false, errorMessage }`；「没认出食材」返回 `success:true, data:{ ingredients:[] }` + 前端专属文案。
 
 ### 6.4 网关调用与模型
 
-- 请求体：`messages = [{role:'user', content:[{type:'text',text:提示词},{type:'image_url',image_url:{url:dataUrl}}]}]`，`temperature: 0.2`（JSON 输出要稳定）、`max_tokens: 500`。
+- 请求体：`messages = [{role:'user', content:[{type:'text',text:提示词},{type:'image_url',image_url:{url:dataUrl}}]}]`，`temperature: 0.2`（JSON 输出要稳定）、`max_tokens: 300`（食材清单很短，收紧输出以压时长）。
+- 单次调用总时长预算 ≤10s：图片 ≤1MB（6.8）、不重试（6.5）、输出收紧。原因：`wx.cloud.callFunction` 客户端侧社区实测存在约 15s 超时上限（官方未文档化），要给上传+调用+解析留余量。Phase 3 真机实测记录端到端时长作为验收数据。
 - 模型策略：默认 `hunyuan-t1-vision-20250916`（hunyuan 路由，与现有 provider 一致）；若 Spike 发现该路由不支持 vision，回退 `provider=cloudbase` + `glm-5.3-flash`。最终选择由 §8 Phase 1 Spike 决定，写死在云函数默认值里。
 - 若网关支持 `response_format:{type:'json_object'}` 则启用；不支持则靠提示词约束 + 解析兜底（见 6.5）。
 
@@ -131,7 +132,7 @@
 - 名称规范：优先使用国内常用名（如「西红柿」而非「番茄」），并尽量映射到小程序常见食材词表（肉类蛋白/蔬菜菌菇/主食碳水/调味基础四组）。
 - 图里没有食材时输出 `{"ingredients":[]}`。
 
-解析兜底（实现者自由度）：`content` 可能带 ```json 围栏或前后杂文 → 先剥围栏，再取首个 `{` 到末个 `}` 区间 JSON.parse；解析失败 → 让网关重试一次（仅一次）→ 仍失败则 `success:false`。
+解析兜底（实现者自由度）：`content` 可能带 ```json 围栏或前后杂文 → 先剥围栏，再取首个 `{` 到末个 `}` 区间 JSON.parse。**云函数内不重试**（重试一次会让单次调用时长翻倍，逼近客户端 15s 上限）；解析失败直接 `success:false`，前端展示「重试」按钮，由用户点击重试走完整流程。
 
 ### 6.6 与 AI 生成菜谱的联动
 
@@ -157,7 +158,7 @@
 | --- | --- |
 | 未配置 API Key / 环境变量 | 云函数返回明确 errorMessage，前端展示「服务未配置，请先手动选择」 |
 | 网关超时 / 5xx | 前端「识别失败，重试」；云函数不重试图片识别（控制成本） |
-| JSON 解析失败 | 6.5 兜底重试一次 → 失败返回 errorMessage |
+| JSON 解析失败 | 云函数内不重试，直接返回 errorMessage；前端提供「重试」按钮由用户重发 |
 | 图片过大 / 非图片 | 上传前压缩 + 云函数 Buffer 校验，报「图片太大或格式不支持」 |
 | 没认出食材 | `ingredients:[]` + 专属文案「没认出食材，换个角度再拍或手动选」 |
 | 日限额用尽 | 专属文案见 6.8 |
@@ -172,10 +173,10 @@
 
 | 阶段 | 内容 | 产出 / 通过标准 |
 | --- | --- | --- |
-| **Phase 1：Spike 冒烟** | 用现有 `CLOUDBASE_API_KEY` 写一次性脚本直调网关：一张压缩食材图 + `image_url` data URL + JSON 提示词，验证 `hunyuan-t1-vision-20250916` 在 hunyuan 路由可用；不可用则试 `cloudbase` 路由 + `glm-5.3-flash`。**不提交任何产品代码** | 返回 200 且 JSON 含正确食材；确定最终 model/provider 组合 |
-| **Phase 2：核心开发** | 新云函数 `recognizeIngredients` + `utils/ingredient-vision.js` + fridge 页 UI；控制台配 env、调超时 20s | `node --check` 通过；HBuilderX 编译通过 |
-| **Phase 3：联调验证** | 开发者工具 + 真机：拍照/选图 → 识别成功/空结果/失败/超限 → 加入食材 → 生成菜谱全链路；隐私弹窗（含 profile 页回归） | 见 §9 验收清单 |
-| **Phase 4：合规上线** | 后台隐私指引勾选 + `__usePrivacyCheck__` + 提审材料（隐私说明截图） | 通过微信审核 |
+| **Phase 1：Spike 冒烟** | 用 `ai-worker/.env` 里现成的 `CLOUDBASE_API_KEY` 写一次性脚本直调网关：一张压缩食材图 + `image_url` data URL + JSON 提示词，验证 `hunyuan-t1-vision-20250916` 在 hunyuan 路由可用；不可用则试 `cloudbase` 路由 + `glm-5.3-flash`。**不提交任何产品代码**；纯代码环境可执行（若本地 key 已失效/属旧环境，则需持控制台者提供当前 key） | 返回 200 且 JSON 含正确食材；确定最终 model/provider 组合 |
+| **Phase 2：核心开发 + 部署** | 新云函数 `recognizeIngredients` + `utils/ingredient-vision.js` + fridge 页 UI；**控制台人工步骤（需账号权限）**：部署函数、配 env（`CLOUDBASE_API_KEY` 等）、调超时 20s；执行 §6.3 依赖检查，不通过则转异步兜底 | `node --check` 通过；HBuilderX 编译通过；控制台配置完成且超时可行 |
+| **Phase 3：联调验证** | 开发者工具 + 真机：拍照/选图 → 识别成功/空结果/失败/超限 → 加入食材 → 生成菜谱全链路；隐私弹窗（含 profile 页回归）；记录端到端识别时长 | 见 §9 验收清单 |
+| **Phase 4：合规与提审** | 后台隐私指引勾选 + `__usePrivacyCheck__` + 提审材料（隐私说明截图）。**提审是否为本轮目标待用户确认**（个人测试号无法提审；若仅自测，Phase 4 只做配置 + 体验版验证） | 配置完成；提审目标以用户确认为准 |
 
 后续路线图（独立阶段，本次不实现）：
 
@@ -195,13 +196,26 @@
 6. 隐私弹窗：首次 chooseMedia 出现；同意/拒绝路径正确；profile 页头像昵称无回归。
 7. 云函数日志无未捕获异常；限流计数正确写入 `users.stats.visionDaily`。
 8. 静态检查：`node --check`（云函数 + utils 新文件）、模板/script 平衡、HBuilderX 无编译错误。
+9. 真机记录 3 次端到端识别时长（点击识别 → 结果面板出现），确认均 <12s；任一超过则启动 §6.3 异步兜底评估。
 
 ## 10. 留给实现者的自由度
 
 - 提示词具体措辞、错误文案细节、按钮/面板视觉样式（沿用 SCSS 设计令牌与现有 `.tag` 体系）。
-- JSON 解析兜底的实现细节（围栏剥离、区间截取、单次重试）。
+- JSON 解析兜底的实现细节（围栏剥离、区间截取）。
 - 日限额默认 20 次的具体读取/写入实现（遵循 6.8 的语义即可）。
 - `ingredients-photos/` 目录是否需要删除已完成识别的图（默认保留）。
+
+## 11. 修订记录（builder check 后）
+
+评审提出三个问题，其中两个由本修订消解（作者裁定，非用户决定）：
+
+1. 云函数超时是否可调、客户端是否有 ~15s 上限——修订为**不依赖答案**：单次调用时长预算 ≤10s（`max_tokens: 300`、图 ≤1MB、云函数内不重试、重试移到前端）；§6.3 增加部署期依赖检查 + 异步兜底（复用 `ai_tasks`/`ai-worker`）作为检查失败时的切换方案；§9 增加真机时长验收项。
+2. Spike 的密钥来源——明确用 `ai-worker/.env` 现成 key，纯代码环境可执行，失效时向持控制台者索取。
+
+仍待用户拍板（Phase 4 范围与执行分工）：
+
+- 云开发控制台 / 小程序后台能否由用户本人操作？（决定控制台步骤是「用户照清单点」还是「代码侧代办不了、需等用户」）
+- 「通过微信审核提审上线」是否为本次目标，还是先开发自测跑通？（决定 Phase 4 工作量与验收终点）
 
 ## 附：参考来源
 
