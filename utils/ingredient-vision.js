@@ -4,7 +4,7 @@ export function buildPhotoCloudPath(openid, ts) {
 	return `ingredients-photos/${openid || 'anon'}-${ts}.jpg`
 }
 
-export function mergeVisionIngredients(customList, visionList) {
+export function mergeVisionIngredients(customList, visionList, excluded) {
 	const result = []
 	const seen = new Set()
 
@@ -17,7 +17,17 @@ export function mergeVisionIngredients(customList, visionList) {
 		result.push(name)
 	}
 
+	// 自定义食材是既有内容，直接保留（页面保证 custom 与 excluded 不相交）
 	;(Array.isArray(customList) ? customList : []).forEach(pushItem)
+
+	// excluded 只用于过滤识别结果（已勾选食材不再重复加入）
+	;(Array.isArray(excluded) ? excluded : []).forEach((raw) => {
+		const name = String(raw == null ? '' : raw).trim()
+		if (name) {
+			seen.add(name)
+		}
+	})
+
 	;(Array.isArray(visionList) ? visionList : []).forEach((item) => {
 		pushItem(item && typeof item === 'object' ? item.name : item)
 	})

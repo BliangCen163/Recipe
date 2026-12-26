@@ -32,6 +32,21 @@ test('mergeVisionIngredients: 识别结果内部重复只保留一次', () => {
   )
 })
 
+test('mergeVisionIngredients: excluded 排除已勾选食材（仅作用于识别结果）', () => {
+  assert.deepEqual(
+    mergeVisionIngredients(['鸡蛋'], [{ name: '西红柿' }, { name: '鸡蛋' }], ['鸡蛋']),
+    ['鸡蛋', '西红柿']
+  )
+  assert.deepEqual(
+    mergeVisionIngredients(['土豆'], [{ name: '鸡蛋' }, { name: '青椒' }], ['鸡蛋']),
+    ['土豆', '青椒']
+  )
+  assert.deepEqual(
+    mergeVisionIngredients([], [{ name: '青椒' }], ['西红柿']),
+    ['青椒']
+  )
+})
+
 test('buildPhotoCloudPath: 常规与匿名路径', () => {
   assert.equal(buildPhotoCloudPath('abc', 1700000000000), 'ingredients-photos/abc-1700000000000.jpg')
   assert.equal(buildPhotoCloudPath('', 1), 'ingredients-photos/anon-1.jpg')

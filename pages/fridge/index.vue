@@ -275,7 +275,11 @@ const applyVisionResult = () => {
 	if (!visionResult.value.length) {
 		return
 	}
-	customIngredients.value = mergeVisionIngredients(customIngredients.value, visionResult.value)
+	customIngredients.value = mergeVisionIngredients(
+		customIngredients.value,
+		visionResult.value,
+		selectedIngredients.value
+	)
 	visionResult.value = []
 }
 
