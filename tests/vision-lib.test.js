@@ -56,3 +56,11 @@ test('buildVisionPrompt: 返回含关键要求的字符串', () => {
   assert.ok(p.includes('JSON'))
   assert.ok(p.includes('{"ingredients":[]}'))
 })
+
+test('detectImageMime: 按魔数识别 jpeg/png/webp', () => {
+  assert.equal(lib.detectImageMime(Buffer.from([0xff, 0xd8, 0xff, 0xe0])), 'image/jpeg')
+  assert.equal(lib.detectImageMime(Buffer.from([0x89, 0x50, 0x4e, 0x47])), 'image/png')
+  assert.equal(lib.detectImageMime(Buffer.from([0x52, 0x49, 0x46, 0x46])), 'image/webp')
+  assert.equal(lib.detectImageMime(Buffer.from([0x00, 0x01, 0x02, 0x03])), 'image/jpeg')
+  assert.equal(lib.detectImageMime(null), 'image/jpeg')
+})

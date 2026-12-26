@@ -47,6 +47,22 @@ function isImageBufferValid(buffer, maxBytes) {
 	return !!buffer && Buffer.isBuffer(buffer) && buffer.length > 0 && buffer.length <= limit
 }
 
+function detectImageMime(buffer) {
+	if (!buffer || !Buffer.isBuffer(buffer) || buffer.length < 4) {
+		return 'image/jpeg'
+	}
+	if (buffer[0] === 0xff && buffer[1] === 0xd8) {
+		return 'image/jpeg'
+	}
+	if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
+		return 'image/png'
+	}
+	if (buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x46) {
+		return 'image/webp'
+	}
+	return 'image/jpeg'
+}
+
 function isWithinDailyLimit(stats, dateKey, limit) {
 	const cap = typeof limit === 'number' ? limit : DAILY_LIMIT
 	const visionDaily = stats && stats.visionDaily
@@ -63,5 +79,6 @@ module.exports = {
 	parseVisionResponse,
 	isAllowedPhotoFileId,
 	isImageBufferValid,
+	detectImageMime,
 	isWithinDailyLimit
 }
