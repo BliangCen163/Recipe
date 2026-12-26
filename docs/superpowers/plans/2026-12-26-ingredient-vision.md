@@ -58,7 +58,7 @@ git add -- "docs/superpowers/plans/2026-12-26-ingredient-vision.md"
 git commit -m "docs: 实施计划：记录视觉模型Spike结论" -- "docs/superpowers/plans/2026-12-26-ingredient-vision.md"
 ```
 
-**Task 1 结果（执行时填写）：** model=＿＿＿, provider=＿＿＿, 单次耗时=＿＿＿ms
+**Task 1 结果（2026-12-26 已执行）：** provider=`cloudbase`, model=`hy4-flash`, 单次耗时=1.7–5.2s（5 张真实食物照片实测），必须传 `thinking:{type:'disabled'}`（hy4-flash 默认开深度思考，否则 300 token 被推理耗尽、content 为空）；`max_tokens:300` 足够（实测 completion ≤67 token）。附带发现：① 旧 `.env` 的 `CLOUDBASE_API_KEY` 已失效，用户已更新为有效 key；② 该环境此前仅启用纯文本模型 `hunyuan-turbos-latest`，视觉模型由用户在控制台开启套餐抵扣后可用；③ 识别成本极低（压缩图 ≈366 prompt tokens/次）。
 
 ---
 
@@ -139,7 +139,7 @@ git commit -m "feat: 新增食材识别纯函数模块与单元测试" -- tests/
 
 - [ ] **Step 1: 写 `index.js`**
 
-流程：`isAllowedPhotoFileId(event.fileID)` 拒绝 → `cloud.downloadFile({fileID})` → `isImageBufferValid(fileContent)` → `cloud.getWXContext().OPENID` 查 `users` 文档，`isWithinDailyLimit(stats, 今日 YYYY-MM-DD)` 拒绝 → Buffer 转 base64 data URL → POST 网关（env：`CLOUDBASE_API_KEY`、`CLOUDBASE_ENV_ID`/`TCB_ENV`、`CLOUDBASE_VISION_PROVIDER` 默认 `hunyuan`、`CLOUDBASE_VISION_MODEL` 默认 `hunyuan-t1-vision-20250916`（若 Task 1 结论不同则用结论值）、`CLOUDBASE_VISION_API_URL` 可选）→ `parseVisionResponse(content)` → 成功后 `users` 文档 `stats.visionDaily` 原子 `_.inc`（首次置 `{date,count:1}`，实现细节自由）→ 返回契约。云函数内不重试。
+流程：`isAllowedPhotoFileId(event.fileID)` 拒绝 → `cloud.downloadFile({fileID})` → `isImageBufferValid(fileContent)` → `cloud.getWXContext().OPENID` 查 `users` 文档，`isWithinDailyLimit(stats, 今日 YYYY-MM-DD)` 拒绝 → Buffer 转 base64 data URL → POST 网关（env：`CLOUDBASE_API_KEY`、`CLOUDBASE_ENV_ID`/`TCB_ENV`、`CLOUDBASE_VISION_PROVIDER` 默认 **`cloudbase`**、`CLOUDBASE_VISION_MODEL` 默认 **`hy4-flash`**（Task 1 结论）、`CLOUDBASE_VISION_API_URL` 可选；请求体必含 `thinking:{type:'disabled'}`、`temperature:0.2`、`max_tokens:300`）→ `parseVisionResponse(content)` → 成功后 `users` 文档 `stats.visionDaily` 原子 `_.inc`（首次置 `{date,count:1}`，实现细节自由）→ 返回契约。云函数内不重试。
 
 - [ ] **Step 2: 静态检查**
 
@@ -150,7 +150,7 @@ Expected: 通过。
 
 1. 微信开发者工具：右键 `cloudfunctions/recognizeIngredients` → 上传并部署（云端安装依赖）。
 2. 云开发控制台 → 云函数 → `recognizeIngredients` → 配置：
-   - 环境变量：`CLOUDBASE_API_KEY`、`CLOUDBASE_ENV_ID`（与 `aiAssistant` 现网值一致）、`CLOUDBASE_VISION_PROVIDER`/`CLOUDBASE_VISION_MODEL`（按 Task 1 结论，默认可省）。
+   - 环境变量：`CLOUDBASE_API_KEY`、`CLOUDBASE_ENV_ID`（与 `aiAssistant` 现网值一致）、`CLOUDBASE_VISION_PROVIDER`=`cloudbase`、`CLOUDBASE_VISION_MODEL`=`hy4-flash`（Task 1 结论）。
    - 超时时间：3s → **20s**。**依赖检查门**：若当前套餐不允许调超时，或控制台云端测试一次真实 fileID 的端到端耗时 >12s → **停止，转异步兜底（`ai_tasks`+`ai-worker` 视觉分支），本次不硬上同步方案**。
 3. 控制台「云端测试」传真实 fileID（先经 Task 4 上传一张）验证返回契约。
 
