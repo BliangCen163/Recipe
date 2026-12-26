@@ -22,7 +22,7 @@ function httpPostJson(url, headers, body) {
 	return new Promise((resolve, reject) => {
 		const request = https.request(
 			url,
-			{ method: 'POST', headers },
+			{ method: 'POST', headers, timeout: 12000 },
 			(response) => {
 				let raw = ''
 				response.setEncoding('utf8')
@@ -36,6 +36,9 @@ function httpPostJson(url, headers, body) {
 				})
 			}
 		)
+		request.on('timeout', () => {
+			request.destroy(new Error('AI 接口超时'))
+		})
 		request.on('error', reject)
 		request.write(JSON.stringify(body))
 		request.end()
@@ -168,7 +171,8 @@ exports.main = async (event) => {
 		content = (result && result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content) || ''
 	} catch (e) {
 		console.error('[recognizeIngredients] 网关调用失败', e)
-		return { success: false, errorMessage: '识别服务异常，请重试' }
+		const isTimeout = e && e.message && e.message.includes('超时')
+		return { success: false, errorMessage: isTimeout ? '识别超时，请重试' : '识别服务异常，请重试' }
 	}
 
 	const parsed = parseVisionResponse(content)
