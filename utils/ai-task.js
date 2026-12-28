@@ -1,7 +1,7 @@
 const FAST_POLL_INTERVAL = 2000
 const SLOW_POLL_INTERVAL = 4000
 const FAST_POLL_WINDOW = 30000
-const DEFAULT_TIMEOUT = 5 * 60 * 1000
+const DEFAULT_TIMEOUT = 10 * 60 * 1000
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 

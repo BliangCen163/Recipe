@@ -1,5 +1,5 @@
 {
-    "name" : "AICAIPU",
+    "name" : "404菜谱",
     "appid" : "__UNI__7FC01A9",
     "description" : "",
     "versionName" : "1.0.0",
@@ -52,6 +52,7 @@
         },
         "usingComponents" : true,
         "cloudfunctionRoot" : "cloudfunctions/",
+        "lazyCodeLoading" : "requiredComponents",
         "__usePrivacyCheck__" : true
     },
     "mp-alipay" : {

@@ -1,4 +1,4 @@
-# 做饭吧（AICAIPU）项目全解 RPD
+# 404菜谱（404菜谱）项目全解 RPD
 
 > 版本：v1.0 · 整理日期：2026-11-24 · 对应提交：`36d4f2f feat: 修复无法启动问题`
 > 仓库：Gitee <https://gitee.com/yueluoshangmu/recipe.git> ｜ GitHub <https://github.com/BliangCen163/Recipe.git>
@@ -34,7 +34,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 产品名 | 做饭吧（manifest：AICAIPU） |
+| 产品名 | 404菜谱 |
 | 形态 | 微信小程序（uni-app 编译到 mp-weixin） |
 | 技术栈 | uni-app + Vue 3 `<script setup>` + SCSS + 微信云开发（云函数 / 云数据库 / 云存储）+ 本地 Node Worker |
 | 小程序 AppID | `wx157c7f6703ae420c`（manifest.json 与 project.config.json） |
@@ -52,7 +52,7 @@
 
 ## 2. 项目定位与核心功能
 
-「做饭吧」是一个**面向零基础下厨者的 AI 辅助做菜工具**。它不追求社区，而是把「今天做什么、怎么做、缺什么」三件事用 AI 串起来。
+「404菜谱」是一个**面向零基础下厨者的 AI 辅助做菜工具**。它不追求社区，而是把「今天做什么、怎么做、缺什么」三件事用 AI 串起来。
 
 ### 2.1 六个核心能力
 
@@ -188,7 +188,7 @@ aicaipu/                        ← 真正的源码根目录（外层 Recipe/ �
 
 | # | 路由 | 标题 | 一句话作用 | 主要云函数 | 直接读集合 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `pages/index/index` | 做饭吧 | 首页：搜索、精选菜谱、功能入口 | — | `menu` |
+| 1 | `pages/index/index` | 404菜谱 | 首页：搜索、精选菜谱、功能入口 | — | `menu` |
 | 2 | `pages/ai-chat/index` | AI 聊菜 | 后厨问答聊天 | `aiAssistant` | — |
 | 3 | `pages/user/index` | 我的 | 资料展示、快捷入口 | `login` | `users` |
 | 4 | `pages/index/search` | 搜索 | 关键词搜索 + 分页 | `search`（失败走本地兜底） | `menu`（兜底时） |
@@ -777,7 +777,7 @@ wx.cloud.init({ env: 'cloud1-d6gdxrlf5bcb4e41c', traceUser: true })
 
 | 配置 | 值 |
 | --- | --- |
-| `name` | AICAIPU |
+| `name` | 404菜谱 |
 | `appid`（uni） | `__UNI__7FC01A9` |
 | `vueVersion` | 3 |
 | `mp-weixin.appid` | `wx157c7f6703ae420c` |

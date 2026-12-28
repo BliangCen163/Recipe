@@ -4,6 +4,7 @@ const http = require('http')
 const https = require('https')
 const { URL } = require('url')
 const cloudbase = require('@cloudbase/node-sdk')
+const imageGen = require('./image-gen')
 
 const DEFAULT_PROVIDER = 'hunyuan'
 const DEFAULT_MODEL = 'hunyuan-turbos-latest'
@@ -416,6 +417,7 @@ async function callAi(payload, type, logger) {
 
 	const requestPayload = {
 		model: aiConfig.model,
+		thinking: { type: 'disabled' },
 		...buildInferenceOptions(),
 		messages: [
 			{
@@ -591,6 +593,25 @@ async function findExistingRecipesByTaskId(taskId, limit = 10) {
 	return Array.isArray(data) ? data : []
 }
 
+// 生图是增强能力：失败只记日志，不阻塞菜谱保存（cover 留空，前端维持占位）
+async function tryGenerateCover(taskId, recipe, logger, suffix) {
+	const config = imageGen.readImageConfig()
+	if (!config.enabled) {
+		return
+	}
+
+	try {
+		logger.point(`cover_start${suffix}`)
+		const prompt = imageGen.buildImagePrompt(recipe)
+		const image = await imageGen.generateDishImage(app, prompt, config.size)
+		const cloudPath = `ai-images/${taskId}${suffix}-${Date.now()}.jpg`
+		recipe.cover = await imageGen.saveImageToStorage(app, image.url, cloudPath)
+		logger.step(`cover_done${suffix}`, `cover_start${suffix}`)
+	} catch (error) {
+		logger.point(`cover_skip${suffix}`, `error=${String((error && error.message) || error).slice(0, 80)}`)
+	}
+}
+
 async function saveRecipe(normalized, createdBy, sourceIngredients, mealPlanMeta, taskId) {
 	const payload = {
 		...normalized,
@@ -636,6 +657,7 @@ async function processRecipeTask(task, logger) {
 	}, 'recipe', logger)
 	logger.step('recipe_ai_done', 'recipe_ai_start')
 	const normalized = normalizeRecipe(parsed, ingredients, 'AI 私房菜')
+	await tryGenerateCover(task._id, normalized, logger, '')
 	logger.point('recipe_save_start')
 	const recipeId = await saveRecipe(normalized, task.createdBy || '', ingredients, null, task._id)
 	logger.step('recipe_save_done', 'recipe_save_start', `recipeId=${recipeId}`)
@@ -693,10 +715,15 @@ async function processMealPlanTask(task, logger) {
 
 	const recipeIds = []
 	const result = []
+	const imageConfig = imageGen.readImageConfig()
+	const selected = recipes.slice(0, dishCount)
 
 	logger.point('meal_plan_save_start')
-	for (const recipe of recipes.slice(0, dishCount)) {
-		const normalized = normalizeRecipe(recipe, sourceIngredients, 'AI 定制菜')
+	for (let index = 0; index < selected.length; index++) {
+		const normalized = normalizeRecipe(selected[index], sourceIngredients, 'AI 定制菜')
+		if (index < imageConfig.maxMealPlanImages) {
+			await tryGenerateCover(task._id, normalized, logger, `-${index + 1}`)
+		}
 		const recipeId = await saveRecipe(normalized, task.createdBy || '', sourceIngredients, mealPlanMeta, task._id)
 		recipeIds.push(recipeId)
 		result.push(buildRecipePreview(normalized, recipeId))

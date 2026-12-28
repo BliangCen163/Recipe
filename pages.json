@@ -3,7 +3,7 @@
 		{
 			"path": "pages/index/index",
 			"style": {
-				"navigationBarTitleText": "做饭吧"
+				"navigationBarTitleText": "404菜谱"
 			}
 		},
 		{
@@ -94,7 +94,7 @@
 	],
 	"globalStyle": {
 		"navigationBarTextStyle": "black",
-		"navigationBarTitleText": "做饭吧",
+		"navigationBarTitleText": "404菜谱",
 		"navigationBarBackgroundColor": "#FFFFFF",
 		"backgroundColor": "#F7F8FA"
 	},

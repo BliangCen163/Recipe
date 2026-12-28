@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404菜谱核心业务闭环</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #FFFFFF; overflow: hidden; }
+  svg { display: block; width: 1400px; height: 486px; }
+  text { font-kerning: normal; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 486" width="1400" height="486" role="img" aria-labelledby="diagram-title diagram-desc">
+<title id="diagram-title">404菜谱核心业务闭环</title>
+<desc id="diagram-desc">从选拍食材、视觉识别与确认、异步生成菜谱、查看并加入采购，到勾选复制采购清单的五步闭环，以及识别和生成异常时的降级路径。</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#667085"/>
+  </marker>
+  
+</defs>
+<rect x="20" y="18" width="544" height="274" rx="18" fill="#F7F4EE"/>
+<rect x="564" y="18" width="544" height="274" rx="18" fill="#F7F4EE"/>
+<rect x="1108" y="18" width="272" height="274" rx="18" fill="#F7F4EE"/>
+<rect x="568" y="22" width="536" height="266" rx="16" fill="none" stroke="#E8C9B9" stroke-width="1.5"/>
+<text x="292" y="51" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="20" font-weight="700" fill="#263142" text-anchor="middle" >01　食材识别</text>
+<text x="836" y="51" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="20" font-weight="700" fill="#263142" text-anchor="middle" >02　菜谱生成</text>
+<text x="1244" y="51" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="20" font-weight="700" fill="#263142" text-anchor="middle" >03　采购执行</text>
+<line x1="281" y1="166" x2="301" y2="166" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="553" y1="166" x2="573" y2="166" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="825" y1="166" x2="845" y2="166" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="1097" y1="166" x2="1117" y2="166" stroke="#667085" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="32" y="82" width="248" height="168" rx="12" ry="12" fill="#FFFFFF" stroke="#D4D9E0" stroke-width="1.5" />
+<circle cx="63" cy="113" r="16" fill="#EEF1F5"/>
+<text x="63" y="119" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="16" font-weight="700" fill="#667085" text-anchor="middle" >01</text>
+<text x="90" y="136" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="28" font-weight="700" fill="#263142" text-anchor="start" >选 / 拍食材</text>
+<text x="54" y="185" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="400" fill="#667085" text-anchor="start" >常见或自定义</text>
+<text x="54" y="218" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="400" fill="#667085" text-anchor="start" >相册或相机选图</text>
+<rect x="304" y="82" width="248" height="168" rx="12" ry="12" fill="#FFFFFF" stroke="#D4D9E0" stroke-width="1.5" />
+<circle cx="335" cy="113" r="16" fill="#EEF1F5"/>
+<text x="335" y="119" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="16" font-weight="700" fill="#667085" text-anchor="middle" >02</text>
+<text x="362" y="136" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="28" font-weight="700" fill="#263142" text-anchor="start" >识别与确认</text>
+<text x="326" y="185" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="400" fill="#667085" text-anchor="start" >模型返回食材清单</text>
+<text x="326" y="218" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="400" fill="#667085" text-anchor="start" >删减后加入或直达</text>
+<rect x="576" y="82" width="248" height="168" rx="12" ry="12" fill="#FFFFFF" stroke="#B5472A" stroke-width="1.8" />
+<circle cx="607" cy="113" r="16" fill="#FBE9E2"/>
+<text x="607" y="119" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="16" font-weight="700" fill="#B5472A" text-anchor="middle" >03</text>
+<text x="634" y="136" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="28" font-weight="700" fill="#263142" text-anchor="start" >生成菜谱</text>
+<text x="598" y="185" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="400" fill="#667085" text-anchor="start" >异步任务，轮询状态</text>
+<text x="598" y="218" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="400" fill="#667085" text-anchor="start" >失败重试 / 超时提示</text>
+<rect x="848" y="82" width="248" height="168" rx="12" ry="12" fill="#FFFFFF" stroke="#D4D9E0" stroke-width="1.5" />
+<circle cx="879" cy="113" r="16" fill="#EEF1F5"/>
+<text x="879" y="119" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="16" font-weight="700" fill="#667085" text-anchor="middle" >04</text>
+<text x="906" y="136" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="28" font-weight="700" fill="#263142" text-anchor="start" >查看并入采购</text>
+<text x="870" y="185" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="400" fill="#667085" text-anchor="start" >分量换算、步骤计时</text>
+<text x="870" y="218" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="400" fill="#667085" text-anchor="start" >按菜谱分组写入</text>
+<rect x="1120" y="82" width="248" height="168" rx="12" ry="12" fill="#FFFFFF" stroke="#D4D9E0" stroke-width="1.5" />
+<circle cx="1151" cy="113" r="16" fill="#EEF1F5"/>
+<text x="1151" y="119" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="16" font-weight="700" fill="#667085" text-anchor="middle" >05</text>
+<text x="1178" y="136" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="28" font-weight="700" fill="#263142" text-anchor="start" >勾选与复制</text>
+<text x="1142" y="185" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="400" fill="#667085" text-anchor="start" >已购划线、删除清空</text>
+<text x="1142" y="218" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="400" fill="#667085" text-anchor="start" >复制 ☑/☐ 文本清单</text>
+<rect x="32" y="314" width="1336" height="146" rx="14" ry="14" fill="#FCF6F2" stroke="#E8D4C8" stroke-width="1.4" />
+<rect x="32" y="314" width="7" height="146" rx="3.5" fill="#B5472A"/>
+<text x="54" y="349" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="700" fill="#B5472A" text-anchor="start" >异常与降级</text>
+<text x="190" y="349" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="400" fill="#263142" text-anchor="start" >识别失败或无结果 → 重试，手动选择始终可用；任务失败 → 自动重试或重新生成；</text>
+<text x="54" y="389" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="400" fill="#263142" text-anchor="start" >等待超过 5 分钟 → 提示稍后重试，已选食材不丢失；用户取消选图 → 静默返回，不视为失败。</text>
+<text x="54" y="429" font-family="'Microsoft YaHei', 'Noto Sans SC', 'PingFang SC', sans-serif" font-size="22" font-weight="400" fill="#667085" text-anchor="start" >采购：同次加入的同名食材按数量合并；再次加入同来源项时更新原项并恢复为未购。</text>
+</svg>
+</body>
+</html>
