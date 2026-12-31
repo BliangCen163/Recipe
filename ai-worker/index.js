@@ -505,18 +505,23 @@ function unwrapDocData(result) {
 
 function getCloudbaseApp() {
 	const env = readTextEnv('CLOUDBASE_ENV_ID', 'TCB_ENV_ID', 'TCB_ENV')
-	const secretId = readTextEnv('CLOUDBASE_SECRET_ID', 'TCB_SECRET_ID')
-	const secretKey = readTextEnv('CLOUDBASE_SECRET_KEY', 'TCB_SECRET_KEY')
+	const secretId = readTextEnv('CLOUDBASE_SECRET_ID', 'TCB_SECRET_ID', 'TENCENTCLOUD_SECRETID')
+	const secretKey = readTextEnv('CLOUDBASE_SECRET_KEY', 'TCB_SECRET_KEY', 'TENCENTCLOUD_SECRETKEY')
 
-	if (!env || !secretId || !secretKey) {
-		throw new Error('ai-worker 缺少 CloudBase 数据库连接配置，请设置 CLOUDBASE_ENV_ID、CLOUDBASE_SECRET_ID、CLOUDBASE_SECRET_KEY')
+	if (!env) {
+		throw new Error('ai-worker 缺少 CloudBase 数据库连接配置，请设置 CLOUDBASE_ENV_ID')
 	}
 
-	return cloudbase.init({
-		env,
-		secretId,
-		secretKey
-	})
+	if (secretId && secretKey) {
+		return cloudbase.init({
+			env,
+			secretId,
+			secretKey
+		})
+	}
+
+	// 云托管容器内：无密钥时依赖平台注入的默认凭证
+	return cloudbase.init({ env })
 }
 
 const app = getCloudbaseApp()
@@ -820,8 +825,25 @@ async function workOnce() {
 	return true
 }
 
+// 云托管健康检查端口：/health 返回 200，供平台探活（本地运行时不影响）
+function startHealthServer() {
+	const port = Number(process.env.PORT) || 8080
+	http.createServer((req, res) => {
+		if (req.url === '/' || req.url === '/health') {
+			res.writeHead(200, { 'Content-Type': 'text/plain' })
+			res.end('ok')
+			return
+		}
+		res.writeHead(404)
+		res.end()
+	}).listen(port, () => {
+		console.log(`[worker] health server listening on :${port}`)
+	})
+}
+
 async function main() {
 	console.log('[worker] started')
+	startHealthServer()
 
 	while (true) {
 		try {

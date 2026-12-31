@@ -60,3 +60,8 @@ WORKER_MAX_ATTEMPTS=3
 ## 鐢熷浘閰嶅浘锛堝彲閫夊寮猴級
 - 妯″瀷锛歨y-image-v3.5-preview锛坈loudbase 璺敱锛夛紝闇€鍦ㄦ帶鍒跺彴寮€鍚妯″瀷鐨勫椁愭姷鎵?- 鐜鍙橀噺锛欰I_IMAGE_ENABLED锛堥粯璁?true锛夈€丄I_IMAGE_SIZE锛堥粯璁?1024x1024锛夈€丄I_IMAGE_MAX_MEAL_PLAN锛堝椁愮敓鍥炬暟閲忎笂闄愶紝榛樿 3锛?- 鐢熷浘澶辫触涓嶉樆濉炶彍璋变繚瀛橈紙cover 鐣欑┖锛屽墠绔崰浣嶏級
 - 渚濊禆瑕佹眰锛欯cloudbase/node-sdk >= 3.18.3 涓斿瓙渚濊禆 @cloudbase/ai >= 2.32.0
+
+## 云托管部署
+1. Dockerfile 已在仓库（node:22-alpine，端口 8080，健康检查 /health）
+2. 部署方式二选一：控制台新建服务（Web 服务，端口 8080，构建目录 ai-worker，可绑定 Gitee 仓库自动构建）或本地 	cb cloudrun deploy`n3. 控制台配置环境变量：CLOUDBASE_ENV_ID、CLOUDBASE_API_KEY、CLOUDBASE_SECRET_ID、CLOUDBASE_SECRET_KEY（容器未注入平台凭证时必填）、CLOUDBASE_AI_PROVIDER=cloudbase、CLOUDBASE_MODEL=hy4-flash、AI_MAX_TOKENS=4096、WORKER_MAX_ATTEMPTS=2、AI_IMAGE_ENABLED=false
+4. 密钥一律走云托管环境变量，.env 不进镜像（.dockerignore 已排除）
