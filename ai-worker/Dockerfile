@@ -18,6 +18,8 @@ RUN npm config set registry https://mirrors.cloud.tencent.com/npm/ && \
 # 拷贝业务代码（.env 不进镜像，密钥走云托管环境变量）
 COPY . .
 
-EXPOSE 8080
+# 健康检查端口：云托管服务端口默认 80（若控制台端口填了别的值，用环境变量 PORT 覆盖）
+ENV PORT=80
+EXPOSE 80
 
 CMD [ "node", "index.js" ]
