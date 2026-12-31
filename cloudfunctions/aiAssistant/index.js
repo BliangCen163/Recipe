@@ -1,7 +1,7 @@
 const https = require('https')
 
-const DEFAULT_PROVIDER = 'hunyuan'
-const DEFAULT_MODEL = 'hunyuan-turbos-latest'
+const DEFAULT_PROVIDER = 'cloudbase'
+const DEFAULT_MODEL = 'hy4-flash'
 
 const SYSTEM_PROMPT = '你是一个耐心的后厨领班，专门解答做菜过程中的各种突发状况。用户可能会问你"盐放多了怎么办"、"如何判断油温"、"肉炒老了怎么补救"等问题。请用简洁、实用、接地气的语言回答，给出具体可操作的解决方案。回答控制在200字以内。'
 
@@ -9,7 +9,7 @@ function httpPostJson(url, headers, body) {
   return new Promise((resolve, reject) => {
     const request = https.request(
       url,
-      { method: 'POST', headers },
+      { method: 'POST', headers, timeout: 15000 },
       (response) => {
         let raw = ''
         response.setEncoding('utf8')
@@ -23,6 +23,9 @@ function httpPostJson(url, headers, body) {
         })
       }
     )
+    request.on('timeout', () => {
+      request.destroy(new Error('AI 接口超时，请稍后重试'))
+    })
     request.on('error', reject)
     request.write(JSON.stringify(body))
     request.end()
@@ -51,6 +54,7 @@ exports.main = async (event) => {
 
   const payload = {
     model,
+    thinking: { type: 'disabled' },
     temperature: 0.7,
     max_tokens: 500,
     messages: [
